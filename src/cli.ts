@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { access } from 'node:fs/promises';
+import { access, stat } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { Pixelcut } from './client.js';
@@ -207,14 +207,21 @@ async function main(argv: string[]): Promise<void> {
 
   if (!command) {
     const credits = await new Pixelcut().credits();
-    return console.log(values.json ? JSON.stringify({ credits }) : credits);
+    return console.log(values.json ? JSON.stringify({ credits }) : (credits ?? 'Billed by invoice'));
   }
 
   const [input, ...extra] = positionals;
   if (input === undefined || extra.length > 0) throw usageError(`Usage: pixelcut ${command.usage} [options]`);
+  const requested = string(values.output);
+  if (requested !== undefined && (await isFolder(requested))) throw usageError(`${requested} is a folder`);
+
   const result = await command.run(new Pixelcut(), input, values);
-  const output = string(values.output) ?? (await defaultOutput(input, name, result.url));
-  await result.save(output);
+  const output = requested ?? (await defaultOutput(input, name, result.url));
+  try {
+    await result.save(output);
+  } catch (error) {
+    throw Object.assign(error as Error, { url: result.url });
+  }
   console.log(values.json ? JSON.stringify({ output, url: result.url }) : `Saved ${output}`);
 }
 
@@ -233,7 +240,7 @@ function parse(args: string[], options: FlagTypes = {}) {
 
 /** Name the result after its input, without replacing a file that is already there. */
 async function defaultOutput(input: string, command: string, resultUrl: string): Promise<string> {
-  const path = isUrl(input) ? decodeURIComponent(new URL(input).pathname) : input;
+  const path = isUrl(input) ? new URL(input).pathname : input;
   const stem = basename(path, extname(path)) || 'pixelcut';
   const extension = extname(new URL(resultUrl).pathname) || '.png';
   for (let n = 1; ; n++) {
@@ -244,6 +251,13 @@ async function defaultOutput(input: string, command: string, resultUrl: string):
     );
     if (!taken) return candidate;
   }
+}
+
+async function isFolder(path: string): Promise<boolean> {
+  return stat(path).then(
+    (stats) => stats.isDirectory(),
+    () => path.endsWith('/'),
+  );
 }
 
 function isUrl(value: string): boolean {
@@ -297,11 +311,12 @@ function usageError(message: string): PixelcutError {
 }
 
 const argv = process.argv.slice(2);
-main(argv).catch((error: Error & { code?: string; jobId?: string }) => {
+main(argv).catch((error: Error & { code?: string; jobId?: string; url?: string }) => {
   if (argv.includes('--json')) {
-    console.error(JSON.stringify({ error: error.message, error_code: error.code, job_id: error.jobId }));
+    console.error(JSON.stringify({ error: error.message, error_code: error.code, job_id: error.jobId, url: error.url }));
   } else {
     console.error(`Error: ${error.message}${error.jobId ? ` (job ${error.jobId})` : ''}`);
+    if (error.url) console.error(`The result is ready to download: ${error.url}`);
   }
   process.exitCode = error.code === 'invalid_usage' ? 2 : 1;
 });

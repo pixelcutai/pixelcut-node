@@ -47,6 +47,23 @@ test('the output extension sets the format', async () => {
   assert.equal(JSON.parse(await readFile(join(cwd, 'out.png'), 'utf8')).output_format, 'png');
 });
 
+test('a folder as output fails before the edit is paid for', async () => {
+  const { code, stderr } = await run(['upscale', 'https://example.com/mug.jpg', '-o', '.']);
+  assert.equal(code, 2);
+  assert.equal(stderr, 'Error: . is a folder\n');
+});
+
+test('odd characters in a URL do not lose the result', async () => {
+  const { stdout } = await run(['upscale', 'https://example.com/50%off.jpg']);
+  assert.equal(stdout, 'Saved 50%off-upscale.jpg\n');
+});
+
+test('a result that cannot be saved is still reachable', async () => {
+  const { code, stderr } = await run(['upscale', 'https://example.com/mug.jpg', '-o', '/dev/null/out.jpg', '--json']);
+  assert.equal(code, 1);
+  assert.equal(JSON.parse(stderr).url, 'https://results.test/result.jpg');
+});
+
 test('errors are readable, and JSON on request', async () => {
   const missing = await run(['credits', '--json'], { env: {} });
   assert.equal(missing.code, 1);

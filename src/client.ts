@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { PixelcutError } from './error.js';
 import { fetchBytes } from './http.js';
 import { loadImage } from './image.js';
-import { removeBackgroundFields, productPhotoFields } from './fields.js';
+import { productPhotoFields, removeBackgroundFields, videoBackgroundField } from './fields.js';
 import { PixelcutResult } from './result.js';
 import type {
   GenerateBackgroundOptions,
@@ -33,6 +33,8 @@ interface ApiResponse {
 }
 
 const POLL_INTERVAL = 2_000;
+// undici's default headersTimeout ends any longer request
+const MAX_TIMEOUT = 300_000;
 
 export class Pixelcut {
   readonly #apiKey: string;
@@ -50,7 +52,7 @@ export class Pixelcut {
     }
     this.#apiKey = apiKey;
     this.#baseUrl = (options.baseUrl ?? 'https://api.developer.pixelcut.ai').replace(/\/+$/, '');
-    this.#timeout = options.timeout ?? 300_000;
+    this.#timeout = Math.min(options.timeout ?? MAX_TIMEOUT, MAX_TIMEOUT);
     this.#maxRetries = options.maxRetries ?? 3;
   }
 
@@ -115,7 +117,7 @@ export class Pixelcut {
     return this.#video(
       'remove-background',
       {},
-      { video_url: String(url), background_color: options.background, output_format: options.format },
+      { video_url: String(url), background_color: videoBackgroundField(options.background), output_format: options.format },
       options,
     );
   }
@@ -126,7 +128,11 @@ export class Pixelcut {
     const deadline = Date.now() + timeout;
     const path = `/v1/video/${type}/job/${encodeURIComponent(jobId)}`;
     while (true) {
-      const job = await this.#request('GET', path, {}, options.signal);
+      const job = await this.#request('GET', path, {}, options.signal).catch((error) => {
+        if (!(error instanceof PixelcutError)) throw error;
+        const { message, code, status } = error;
+        throw new PixelcutError(message, code, { status, jobId, cause: error });
+      });
       if (job.status === 'completed') return toResult(job);
       if (job.status !== 'pending' && job.status !== 'running') {
         throw new PixelcutError(job.error?.message ?? 'The video could not be made', 'job_failed', { jobId });
@@ -138,10 +144,10 @@ export class Pixelcut {
     }
   }
 
-  /** API credits left in your account. */
-  async credits(options: RequestOptions = {}): Promise<number> {
+  /** API credits left in your account, or `null` if you are billed by invoice and have no balance. */
+  async credits(options: RequestOptions = {}): Promise<number | null> {
     const { credits_remaining } = await this.#request('GET', '/v1/credits', {}, options.signal);
-    return Number(credits_remaining);
+    return credits_remaining === undefined ? null : Number(credits_remaining);
   }
 
   async #edit(path: string, images: Record<string, ImageInput>, fields: Fields, options: RequestOptions) {

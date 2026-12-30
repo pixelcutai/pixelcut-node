@@ -200,6 +200,28 @@ test('video failures and timeouts keep the job ID', async (t) => {
   await assert.rejects(slow.client.waitForVideo('loop', 'job-2', { timeout: 100 }), { code: 'timeout', jobId: 'job-2' });
 });
 
+test('an error while waiting for a video keeps the job ID', async (t) => {
+  const { client } = await setup(
+    t,
+    ({ method }) => (method === 'POST' ? { body: { job_id: 'job-1' } } : { status: 503, body: '' }),
+    { maxRetries: 0 },
+  );
+  await assert.rejects(client.loopVideo(URL_IN), { code: 'unexpected_response', status: 503, jobId: 'job-1' });
+});
+
+test('video backgrounds take the same colors as photos', async (t) => {
+  const { client, requests } = await setup(t, ({ method }) =>
+    method === 'POST' ? { body: { job_id: 'job-1' } } : { body: { status: 'completed', result_url: 'https://x.test/a' } },
+  );
+  await client.removeVideoBackground('https://example.com/in.mp4', { background: 'f0a' });
+  assert.equal(requests[0].json.background_color, '#ff00aa');
+});
+
+test('accounts billed by invoice have no balance', async (t) => {
+  const { client } = await setup(t, () => ({ body: { credits_consumed: 12 } }));
+  assert.equal(await client.credits(), null);
+});
+
 test('a bad color fails before any request', async (t) => {
   const { client, requests } = await setup(t);
   assert.throws(() => client.productPhoto(URL_IN, { background: 'white' }), { code: 'invalid_parameter' });

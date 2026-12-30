@@ -4,7 +4,7 @@ export type ImageInput = string | URL | Uint8Array | Blob;
 export interface PixelcutOptions {
   /** Defaults to the `PIXELCUT_API_KEY` environment variable. */
   apiKey?: string;
-  /** Time allowed for one request, in milliseconds. Default 300,000 (5 minutes). */
+  /** Time allowed for one request, in milliseconds. The default, 300,000 (5 minutes), is also the maximum. */
   timeout?: number;
   /** How many times to retry a rate-limited request. Default 3. */
   maxRetries?: number;
@@ -42,7 +42,7 @@ export interface LightSource {
 
 export interface NaturalShadow {
   type: 'natural';
-  /** 0 to 1. Default 0.2. */
+  /** 0 to 1. Default 0.2 for product photos and 0.5 for background removal. */
   opacity?: number;
   lightSource?: LightSource;
 }

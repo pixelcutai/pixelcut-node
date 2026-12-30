@@ -38,6 +38,11 @@ export function removeBackgroundFields(options: RemoveBackgroundOptions) {
   };
 }
 
+export function videoBackgroundField(background: string | undefined) {
+  if (background === undefined || background.toLowerCase() === 'transparent') return background?.toLowerCase();
+  return `#${parseHex(background)}`;
+}
+
 function backgroundField(background: NonNullable<ProductPhotoOptions['background']>) {
   if (typeof background === 'object') {
     return {
@@ -70,11 +75,15 @@ function lightField({ size, x, y, z }: LightSource) {
 }
 
 function parseColor(value: string) {
+  const n = parseInt(parseHex(value), 16);
+  return { r: n >> 16, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function parseHex(value: string): string {
   let hex = value.replace(/^#/, '');
   if (hex.length === 3) hex = hex.replace(/./g, '$&$&');
   if (!/^[0-9a-f]{6}$/i.test(hex)) {
     throw new PixelcutError(`"${value}" is not a hex color such as "#ffffff"`, 'invalid_parameter');
   }
-  const n = parseInt(hex, 16);
-  return { r: n >> 16, g: (n >> 8) & 255, b: n & 255 };
+  return hex;
 }
