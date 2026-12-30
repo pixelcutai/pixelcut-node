@@ -1,6 +1,6 @@
 {
   "name": "pixelcut",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Official Node.js library and command line tool for the Pixelcut API: product photos, background removal, upscaling and more.",
   "keywords": [
     "pixelcut",
