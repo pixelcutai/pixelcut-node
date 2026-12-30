@@ -1,0 +1,51 @@
+{
+  "name": "pixelcut",
+  "version": "0.1.0",
+  "description": "Official Node.js library and command line tool for the Pixelcut API: product photos, background removal, upscaling and more.",
+  "keywords": [
+    "pixelcut",
+    "background removal",
+    "remove background",
+    "product photo",
+    "product photography",
+    "ecommerce",
+    "image upscaler",
+    "image editing",
+    "virtual try-on"
+  ],
+  "homepage": "https://www.pixelcut.ai/api",
+  "bugs": "https://github.com/pixelcutai/pixelcut-node/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pixelcutai/pixelcut-node.git"
+  },
+  "license": "MIT",
+  "author": "Pixelcut",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "pixelcut": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "test": "npm run build && node --test test/*.test.js",
+    "prepublishOnly": "npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "typescript": "^7.1.2"
+  }
+}
