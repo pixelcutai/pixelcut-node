@@ -1,5 +1,7 @@
 # Pixelcut for Node.js
 
+[![npm version](https://img.shields.io/npm/v/pixelcut)](https://www.npmjs.com/package/pixelcut) [![Tests](https://github.com/pixelcutai/pixelcut-node/actions/workflows/test.yml/badge.svg)](https://github.com/pixelcutai/pixelcut-node/actions/workflows/test.yml) [![MIT License](https://img.shields.io/npm/l/pixelcut)](LICENSE)
+
 The official Node.js library and command line tool for the [Pixelcut API](https://www.pixelcut.ai/api). Make product photos, remove image and video backgrounds, upscale images, and more, from JavaScript, TypeScript or your terminal.
 
 ![A photo of an armchair in a living room, and the same armchair centered on white with a soft shadow](assets/product-photo.jpg)
@@ -201,8 +203,9 @@ Each call uses API credits from your Pixelcut account. Eligible new accounts get
 
 ## Links
 
+- [`pixelcut` on npm](https://www.npmjs.com/package/pixelcut)
 - [API documentation](https://www.pixelcut.ai/docs) and [OpenAPI spec](https://www.pixelcut.ai/openapi.json)
-- [Pixelcut for Python](https://github.com/pixelcutai/pixelcut-python)
+- [Pixelcut for Python](https://github.com/pixelcutai/pixelcut-python), or [`pixelcut-ai` on PyPI](https://pypi.org/project/pixelcut-ai/)
 - [Pixelcut for ComfyUI](https://github.com/pixelcutai/comfyui-pixelcut)
 - [Report a bug](https://github.com/pixelcutai/pixelcut-node/issues), or email [api@pixelcut.ai](mailto:api@pixelcut.ai)
 
